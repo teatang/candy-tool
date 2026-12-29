@@ -26,6 +26,7 @@ describe('首页渲染与路由配置集成测试', () => {
     expect(wrapper.text()).toContain('工具矩阵')
     expect(wrapper.text()).toContain('Base64 编解码')
     expect(wrapper.text()).toContain('Mermaid 图表编辑器')
+    expect(wrapper.text()).toContain('图片处理工具')
   })
 
   it('切换到英文后首页文案动态变为英文', async () => {
@@ -40,8 +41,8 @@ describe('首页渲染与路由配置集成测试', () => {
     expect(wrapper.text()).toContain('Tool Matrix')
   })
 
-  it('注册的 10 个核心工具均存在于路由表中', () => {
-    expect(TOOLS).toHaveLength(10)
+  it('注册的 11 个核心工具均存在于路由表中', () => {
+    expect(TOOLS).toHaveLength(11)
     const routePaths = router.getRoutes().map((r) => r.path)
     for (const tool of TOOLS) {
       expect(routePaths).toContain(tool.path)

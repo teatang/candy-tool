@@ -13,6 +13,7 @@ import RegexToolView from '@/views/tools/RegexToolView.vue'
 import TimestampToolView from '@/views/tools/TimestampToolView.vue'
 import UuidToolView from '@/views/tools/UuidToolView.vue'
 import CryptoToolView from '@/views/tools/CryptoToolView.vue'
+import ImageToolView from '@/views/tools/ImageToolView.vue'
 
 /**
  * 递归收集语言包中所有叶子文案的键路径
@@ -78,6 +79,7 @@ describe('i18n 文案编译与工具页面渲染回归测试', () => {
       TimestampToolView,
       UuidToolView,
       CryptoToolView,
+      ImageToolView,
     ]
     for (const ViewComponent of views) {
       const wrapper = mount(ViewComponent, {

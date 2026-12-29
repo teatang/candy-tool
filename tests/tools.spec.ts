@@ -13,6 +13,19 @@ import {
 } from '@/utils/tools/timestampTool'
 import { generateUuidBatch } from '@/utils/tools/uuidTool'
 import { computeHash, computeAllHashes, computeHmac } from '@/utils/tools/cryptoTool'
+import {
+  buildCssFilterString,
+  buildIcoFromPngBytes,
+  buildOutputFileName,
+  buildZipArchive,
+  clampCropRect,
+  computeAspectCropRect,
+  computeSavingsPercent,
+  computeTargetDimensions,
+  createDefaultImageOptions,
+  encodeBmpFromImageData,
+  formatFileSize,
+} from '@/utils/tools/imageTool'
 
 describe('Base64 编解码工具测试', () => {
   it('支持标准 ASCII 与中文 UTF-8 双向编解码', () => {
@@ -227,5 +240,101 @@ describe('MD5 / SHA / HMAC 加密工具测试', () => {
     const sig = computeHmac('message', 'secret-key', 'HmacSHA256')
     expect(sig).toHaveLength(64)
     expect(sig).not.toBe(computeHash('message', 'SHA256'))
+  })
+})
+
+describe('图片处理工具核心逻辑测试', () => {
+  it('能够准确格式化文件大小、压缩比与输出文件名', () => {
+    expect(formatFileSize(0)).toBe('0 B')
+    expect(formatFileSize(512)).toBe('512 B')
+    expect(formatFileSize(2048)).toBe('2.00 KB')
+    expect(formatFileSize(1.5 * 1024 * 1024)).toBe('1.50 MB')
+
+    expect(computeSavingsPercent(1000, 250)).toBe(75)
+    expect(computeSavingsPercent(1000, 1200)).toBe(-20)
+    expect(computeSavingsPercent(0, 100)).toBe(0)
+
+    expect(buildOutputFileName('photo.png', 'webp')).toBe('photo-candy.webp')
+    expect(buildOutputFileName('banner.large.jpg', 'jpeg')).toBe('banner.large-candy.jpg')
+    expect(buildOutputFileName('logo.png', 'ico')).toBe('logo-candy.ico')
+  })
+
+  it('能够正确计算裁剪、旋转、缩放与 ICO 尺寸', () => {
+    const opts = createDefaultImageOptions()
+    expect(computeTargetDimensions(1000, 500, opts)).toEqual({
+      width: 1000,
+      height: 500,
+      cropPx: { x: 0, y: 0, w: 1000, h: 500 },
+    })
+
+    expect(
+      computeTargetDimensions(1000, 500, { ...opts, rotateDeg: 90, scalePercent: 50 }),
+    ).toEqual({
+      width: 250,
+      height: 500,
+      cropPx: { x: 0, y: 0, w: 1000, h: 500 },
+    })
+
+    expect(
+      computeTargetDimensions(1000, 500, { ...opts, resizeWidth: 400 }),
+    ).toEqual({
+      width: 400,
+      height: 200,
+      cropPx: { x: 0, y: 0, w: 1000, h: 500 },
+    })
+
+    expect(
+      computeTargetDimensions(1000, 500, { ...opts, format: 'ico', icoSize: 32 }),
+    ).toEqual({
+      width: 32,
+      height: 32,
+      cropPx: { x: 0, y: 0, w: 1000, h: 500 },
+    })
+  })
+
+  it('能够构建 CSS 滤镜字符串并约束裁剪区域与宽高比', () => {
+    const defaults = createDefaultImageOptions()
+    expect(buildCssFilterString(defaults)).toBe('none')
+    expect(
+      buildCssFilterString({ ...defaults, brightness: 120, contrast: 110, grayscale: 50, blur: 2 }),
+    ).toBe('brightness(120%) contrast(110%) blur(2px) grayscale(50%)')
+
+    expect(clampCropRect({ x: -0.2, y: 0.9, width: 0.5, height: 0.5 })).toEqual({
+      x: 0,
+      y: 0.5,
+      width: 0.5,
+      height: 0.5,
+    })
+
+    const sq = computeAspectCropRect(1600, 800, 1)
+    expect(sq.height).toBeCloseTo(0.9, 3)
+    expect(sq.width).toBeCloseTo(0.45, 3)
+  })
+
+  it('能够生成合法的 24-bit BMP、PNG-in-ICO 与 ZIP 二进制结构', () => {
+    const bmp = encodeBmpFromImageData({
+      width: 2,
+      height: 2,
+      data: new Uint8ClampedArray([
+        255, 0, 0, 255, 0, 255, 0, 255,
+        0, 0, 255, 255, 255, 255, 255, 255,
+      ]),
+    })
+    expect(bmp[0]).toBe(0x42) // 'B'
+    expect(bmp[1]).toBe(0x4d) // 'M'
+    // 54 header + 2 rows * 8 bytes padded = 70
+    expect(bmp.length).toBe(70)
+
+    const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+    const ico = buildIcoFromPngBytes(fakePng, 64, 64)
+    expect(ico.length).toBe(22 + fakePng.length)
+    expect(ico[2]).toBe(1) // ICO type
+    expect(ico[6]).toBe(64) // width
+    expect(ico[7]).toBe(64) // height
+
+    const zip = buildZipArchive([{ name: 'test.txt', data: new TextEncoder().encode('candy') }])
+    const view = new DataView(zip.buffer)
+    expect(view.getUint32(0, true)).toBe(0x04034b50) // Local file header signature
+    expect(view.getUint32(zip.length - 22, true)).toBe(0x06054b50) // EOCD signature
   })
 })

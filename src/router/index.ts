@@ -75,6 +75,12 @@ const routes: RouteRecordRaw[] = [
     meta: { toolId: 'crypto' },
     component: () => import('@/views/tools/CryptoToolView.vue'),
   },
+  {
+    path: '/tools/image',
+    name: 'image',
+    meta: { toolId: 'image' },
+    component: () => import('@/views/tools/ImageToolView.vue'),
+  },
   // 兜底重定向回首页
   {
     path: '/:pathMatch(.*)*',
