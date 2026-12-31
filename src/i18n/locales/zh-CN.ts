@@ -193,6 +193,9 @@ export default {
       zoomIn: '放大',
       zoomOut: '缩小',
       zoomReset: '重置缩放',
+      fullscreen: '全屏预览',
+      exitFullscreen: '退出全屏',
+      fullscreenHint: '滚轮缩放 · 拖拽平移 · Esc 退出',
       renderError: '图表渲染失败',
       templates: {
         flowchart: '流程图',

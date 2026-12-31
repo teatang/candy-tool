@@ -194,6 +194,9 @@ export default {
       zoomIn: 'Zoom In',
       zoomOut: 'Zoom Out',
       zoomReset: 'Reset Zoom',
+      fullscreen: 'Fullscreen',
+      exitFullscreen: 'Exit Fullscreen',
+      fullscreenHint: 'Scroll to zoom · Drag to pan · Esc to exit',
       renderError: 'Diagram render error',
       templates: {
         flowchart: 'Flowchart',

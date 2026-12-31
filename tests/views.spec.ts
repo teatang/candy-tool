@@ -14,6 +14,7 @@ import TimestampToolView from '@/views/tools/TimestampToolView.vue'
 import UuidToolView from '@/views/tools/UuidToolView.vue'
 import CryptoToolView from '@/views/tools/CryptoToolView.vue'
 import ImageToolView from '@/views/tools/ImageToolView.vue'
+import MermaidToolView from '@/views/tools/MermaidToolView.vue'
 
 /**
  * 递归收集语言包中所有叶子文案的键路径
@@ -88,5 +89,27 @@ describe('i18n 文案编译与工具页面渲染回归测试', () => {
       expect(wrapper.html().length).toBeGreaterThan(0)
       wrapper.unmount()
     }
+  })
+
+  it('MermaidToolView 支持点击进入全屏预览并按 Esc 退出', async () => {
+    i18n.global.locale.value = 'zh-CN'
+    const wrapper = mount(MermaidToolView, {
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    })
+
+    const enterBtn = wrapper.find('button[aria-label="全屏预览"]')
+    expect(enterBtn.exists()).toBe(true)
+
+    await enterBtn.trigger('click')
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(document.body.style.overflow).toBe('hidden')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
+
+    wrapper.unmount()
   })
 })
